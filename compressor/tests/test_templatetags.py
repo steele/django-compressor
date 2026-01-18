@@ -4,7 +4,7 @@ from unittest.mock import Mock
 
 from django.conf import settings
 from django.template import Context, Template, TemplateSyntaxError
-from django.test import override_settings, TestCase
+from django.test import override_settings, RequestFactory, TestCase
 from sekizai.context import SekizaiContext
 
 from compressor.signals import post_compress
@@ -203,6 +203,38 @@ class TemplatetagTestCase(TestCase):
         """
         out = '<script src="/static/CACHE/js/output.ffc39dec05fd.js"></script>'
         self.assertEqual(out, render(template, self.context, SekizaiContext))
+
+    def test_csp_nonce_tag(self):
+        request = RequestFactory().get("/")
+        request.csp_nonce = "abcde"
+        context = dict(self.context, request=request)
+
+        template = """{% load compress %}{% compress js inline %}
+        <script nonce="1234"> var test_value = "\u2014";</script>
+        {% endcompress %}
+        {% compress js %}
+        <script type="text/javascript" nonce="1234">obj.value = "value";</script>
+        {% endcompress %}
+        {% compress js preload %}
+        <script type="text/javascript" nonce="1234">obj.value = "value";</script>
+        {% endcompress %}
+        {% compress css inline %}
+        <style type="text/css" nonce="1234">p { border:5px solid green;}</style>
+        {% endcompress %}
+        {% compress css %}
+        <style type="text/css" nonce="1234">p { border:5px solid green;}</style>
+        {% endcompress %}
+        {% compress css preload %}
+        <style type="text/css" nonce="1234">p { border:5px solid green;}</style>
+        {% endcompress %}
+        """
+        out = """<script nonce="abcde">var test_value="—";;</script>
+        <script src="/static/CACHE/js/output.ed0dff257832.js" nonce="abcde"></script>
+        <link rel="preload" href="/static/CACHE/js/output.ed0dff257832.js" as="script" nonce="abcde" />
+        <style type="text/css" nonce="abcde">p{border:5px solid green}</style>
+        <link rel="stylesheet" href="/static/CACHE/css/output.919e93a2fea0.css" type="text/css" nonce="abcde">
+        <link rel="preload" href="/static/CACHE/css/output.919e93a2fea0.css" as="style" nonce="abcde" />"""
+        self.assertEqual(out, render(template, context))
 
 
 class PrecompilerTemplatetagTestCase(TestCase):

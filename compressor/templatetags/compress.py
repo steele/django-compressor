@@ -97,7 +97,7 @@ class CompressorMixin:
         cache_content = cache_get(cache_key)
         return cache_key, cache_content
 
-    def render_compressed(
+    def render_compressed_content(
         self, context, kind, mode, name=None, forced=False, log=None, verbosity=0
     ):
 
@@ -133,6 +133,16 @@ class CompressorMixin:
         if cache_key:
             cache_set(cache_key, rendered_output)
         return rendered_output
+
+    def render_compressed(
+        self, context, kind, mode, name=None, forced=False, log=None, verbosity=0
+    ):
+        compressed_content = self.render_compressed_content(
+            context, kind, mode, name, forced, log, verbosity
+        )
+        if settings.COMPRESS_NONCE_PLACEHOLDER in compressed_content and "request" in context:
+            compressed_content = compressed_content.replace(settings.COMPRESS_NONCE_PLACEHOLDER, str(context["request"].csp_nonce))
+        return compressed_content
 
 
 class CompressorNode(CompressorMixin, template.Node):
