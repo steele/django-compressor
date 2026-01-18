@@ -1,1 +1,1 @@
-<script>{{ compressed.content|safe }}</script>
+<script{% if compressed.nonce %} nonce="{{ compressed.nonce }}"{% endif %}{{ compressed.extra }}>{{ compressed.content|safe }}</script>

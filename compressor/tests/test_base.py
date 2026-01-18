@@ -437,6 +437,35 @@ class CssMediaTestCase(SimpleTestCase):
         )
 
 
+@override_settings(COMPRESS_NONCE_PLACEHOLDER="nonce_placeholder")
+class CssNonceTestCase(SimpleTestCase):
+    def setUp(self):
+        self.css = """\
+<style type="text/css" >h1 { border:5px solid red;}</style>
+<link rel="stylesheet" href="/static/css/one.css" type="text/css" nonce="randomnonce1">
+<style type="text/css" nonce="randomnonce2">p { border:5px solid green;}</style>
+<link rel="stylesheet" href="/static/css/two.css" type="text/css">
+<style type="text/css" nonce="randomnonce3">h1 { border:5px solid green;}</style>"""
+
+    def test_css_output(self):
+        css_node = CssCompressor("css", self.css)
+        links = make_soup(css_node.output()).find_all("link")
+        nonces = [None, "nonce_placeholder", None, "nonce_placeholder"]
+        self.assertEqual(len(links), 4)
+        self.assertEqual(nonces, [link.get("nonce", None) for link in links])
+
+    def test_shorthand_attribute(self):
+        css = """\
+<style nonce type="text/css" >h1 { border:5px solid red;}</style>
+<link rel="stylesheet" href="/static/css/two.css" type="text/css">
+<link rel="stylesheet" href="/static/css/one.css" type="text/css" nonce>"""
+        css_node = CssCompressor("css", css)
+        links = make_soup(css_node.output()).find_all("link")
+        nonces = ["nonce_placeholder", None, "nonce_placeholder"]
+        self.assertEqual(len(links), 3)
+        self.assertEqual(nonces, [link.get("nonce", None) for link in links])
+
+
 @override_settings(COMPRESS_VERBOSE=True)
 class VerboseTestCase(CompressorTestCase):
     pass
@@ -472,6 +501,35 @@ class JsAsyncDeferTestCase(SimpleTestCase):
         scripts = make_soup(js_node.output()).find_all("script")
         attrs = [extract_attr(s) for s in scripts]
         self.assertEqual(output, attrs)
+
+
+@override_settings(COMPRESS_NONCE_PLACEHOLDER="nonce_placeholder")
+class JsNonceTestCase(SimpleTestCase):
+    def setUp(self):
+        self.js = """\
+            <script src="/static/js/one.js" type="text/javascript"></script>
+            <script src="/static/js/two.js" type="text/javascript" nonce="randomnonce1"></script>
+            <script src="/static/js/three.js" type="text/javascript" nonce="randomnonce2"></script>
+            <script src="/static/js/one.js" type="text/javascript"></script>
+            <script type="text/javascript" nonce="randomnonce3">obj.value = "value";</script>"""
+
+    def test_js_output(self):
+        js_node = JsCompressor("js", self.js)
+        output = make_soup(js_node.output()).find_all("script")
+        nonces = [s.get("nonce") for s in output]
+        self.assertEqual(nonces, [None, "nonce_placeholder", None, "nonce_placeholder"])
+
+    def test_shorthand_attribute(self):
+        js = """\
+            <script src="/static/js/one.js" type="text/javascript" nonce></script>
+            <script src="/static/js/two.js" type="text/javascript"></script>
+            <script type="text/javascript" nonce>obj.value = "value";</script>"""
+
+        js_node = JsCompressor("js", js)
+        scripts = make_soup(js_node.output()).find_all("script")
+        nonces = ["nonce_placeholder", None, "nonce_placeholder"]
+        self.assertEqual(len(scripts), 3)
+        self.assertEqual(nonces, [script.get("nonce", None) for script in scripts])
 
 
 class JSWithParensTestCase(SimpleTestCase):

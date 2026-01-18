@@ -25,6 +25,12 @@ class JsCompressor(Compressor):
                 extra = " defer"
             else:
                 extra = ""
+            nonce = None
+            if "nonce" in attribs:
+                # Inject placeholder for nonce attribute to be replaced during
+                # final rendering with the actual nonce value for that request
+                nonce = settings.COMPRESS_NONCE_PLACEHOLDER
+            extra = (nonce, extra)
             # Append to the previous node if it had the same attribute
             append_to_previous = self.extra_nodes and self.extra_nodes[-1][0] == extra
             if append_to_previous and settings.COMPRESS_ENABLED:
@@ -45,7 +51,8 @@ class JsCompressor(Compressor):
             if hasattr(self, "extra_nodes"):
                 ret = []
                 for extra, subnode in self.extra_nodes:
-                    subnode.extra_context.update({"extra": extra})
+                    nonce, extra = extra
+                    subnode.extra_context.update({"nonce": nonce, "extra": extra})
                     ret.append(subnode.output(*args, **kwargs))
                 return "\n".join(ret)
         return super().output(*args, **kwargs)
