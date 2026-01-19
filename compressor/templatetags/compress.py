@@ -153,11 +153,16 @@ class CompressorMixin:
         """
         Returns the nonce value from the request in the context, if any.
         """
+        # django-csp stores the nonce in request.csp_nonce
         request = context.get("request", None)
         if request is not None:
             nonce = getattr(request, "csp_nonce", None)
             if nonce:
                 return str(nonce)
+        # Django 6.0+ provides the nonce in the context directly
+        nonce = context.get("csp_nonce", None)
+        if nonce:
+            return str(nonce)
         return None
 
 
