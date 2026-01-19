@@ -9,7 +9,7 @@ from compressor.cache import (
     get_templatetag_cachekey,
 )
 from compressor.conf import settings
-from compressor.exceptions import OfflineGenerationError
+from compressor.exceptions import NonceUnavailableError, OfflineGenerationError
 from compressor.utils import get_class
 
 register = template.Library()
@@ -140,9 +140,25 @@ class CompressorMixin:
         compressed_content = self.render_compressed_content(
             context, kind, mode, name, forced, log, verbosity
         )
-        if settings.COMPRESS_NONCE_PLACEHOLDER in compressed_content and "request" in context:
-            compressed_content = compressed_content.replace(settings.COMPRESS_NONCE_PLACEHOLDER, str(context["request"].csp_nonce))
+        if settings.COMPRESS_NONCE_PLACEHOLDER in compressed_content:
+            nonce = self.get_nonce(context)
+            if not nonce:
+                raise NonceUnavailableError(
+                    "A nonce value is required but unavailable in the context."
+                )
+            compressed_content = compressed_content.replace(settings.COMPRESS_NONCE_PLACEHOLDER, nonce)
         return compressed_content
+
+    def get_nonce(self, context):
+        """
+        Returns the nonce value from the request in the context, if any.
+        """
+        request = context.get("request", None)
+        if request is not None:
+            nonce = getattr(request, "csp_nonce", None)
+            if nonce:
+                return str(nonce)
+        return None
 
 
 class CompressorNode(CompressorMixin, template.Node):

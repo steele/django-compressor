@@ -60,3 +60,9 @@ class TemplateSyntaxError(Exception):
     """
 
     pass
+
+
+class NonceUnavailableError(Exception):
+    """
+    This exception is raised when a nonce value is required but unavailable.
+    """
