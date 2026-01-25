@@ -1,0 +1,7 @@
+{% extends "test_csp/base.html" %}
+{% load compress %}
+{% block content %}
+{% compress js %}
+<script nonce="arbitrary-value">console.log('test');</script>"
+{% endcompress %}
+{% endblock content %}

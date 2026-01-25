@@ -1,0 +1,7 @@
+{% extends "test_csp/base.html" %}
+{% load compress %}
+{% block content %}
+{% compress css %}
+<style>body { color: blue; }</style>
+{% endcompress %}
+{% endblock content %}
