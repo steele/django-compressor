@@ -1050,3 +1050,38 @@ class OfflineCompressPerNodeLockingTestCase(TestCase):
         nodes_2 = {node_2: [Context({})]}
 
         self._assert_concurrency(nodes_1, nodes_2, expected_max_active=2)
+
+
+class OfflineCompressCSPTestCase(OfflineTestCaseMixin, TestCase):
+    templates_dir = "test_csp_offline"
+    expected_hash = "e4d043b4cde4"
+    engines = ("django",)
+    csp_nonce_value = "test-csp-nonce-value"
+
+    def _render_script(self, hash):
+        return '<script src="{}CACHE/js/{}.{}.js" nonce="{}">' "</script>".format(
+            settings.COMPRESS_URL_PLACEHOLDER, self.expected_basename, hash,
+            settings.COMPRESS_NONCE_PLACEHOLDER,
+        )
+
+    def _render_link(self, hash):
+        return (
+            '<link rel="stylesheet" href="{}CACHE/css/{}.{}.css" '
+            'type="text/css" nonce="{}">'.format(
+                settings.COMPRESS_URL_PLACEHOLDER, self.expected_basename, hash,
+                settings.COMPRESS_NONCE_PLACEHOLDER,
+            )
+        )
+
+    def _render_result(self, result, separator="\n"):
+        return super()._render_result(result, separator).replace(
+            settings.COMPRESS_NONCE_PLACEHOLDER, self.csp_nonce_value
+        )
+
+    def _prepare_contexts(self, engine):
+        contexts = [{"csp_nonce": self.csp_nonce_value}]
+        if engine == "django":
+            return [Context(c) for c in contexts]
+        if engine == "jinja2":
+            return contexts
+        return None

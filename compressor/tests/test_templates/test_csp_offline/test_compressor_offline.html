@@ -1,0 +1,6 @@
+{% load compress %}{% spaceless %}
+
+{% compress js%}
+    <script nonce="{{ csp_nonce }}" type="text/javascript">alert('test');</script>
+{% endcompress %}
+{% endspaceless %}

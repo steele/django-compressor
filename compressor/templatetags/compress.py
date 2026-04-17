@@ -69,6 +69,12 @@ class CompressorMixin:
         and return the result if given
         """
         original_content = self.get_original_content(context)
+        nonce = self.get_nonce(context)
+        if nonce:
+            # If a nonce is present in the context, we need to remove the value
+            # from the content before creating a cache key (so that it is stable)
+            original_content = original_content.replace(nonce, "")
+
         key = get_offline_hexdigest(original_content)
         offline_manifest = get_offline_manifest()
         if key in offline_manifest:
@@ -140,7 +146,7 @@ class CompressorMixin:
         compressed_content = self.render_compressed_content(
             context, kind, mode, name, forced, log, verbosity
         )
-        if settings.COMPRESS_NONCE_PLACEHOLDER in compressed_content:
+        if not forced and settings.COMPRESS_NONCE_PLACEHOLDER in compressed_content:
             nonce = self.get_nonce(context)
             if not nonce:
                 raise NonceUnavailableError(
